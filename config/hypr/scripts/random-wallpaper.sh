@@ -37,6 +37,14 @@ fi
 
 declare -A CHOICE=()
 
+# --restore is for monitor hotplug during a session. At login Hyprland also fires
+# "monitor added" for every screen, racing the startup random pick (only one run
+# holds the lock); with no wallpaper showing yet, a restore would bring back last
+# session's wallpapers. So without a running swaybg, always pick new ones.
+if [[ "${1:-}" == "--restore" ]] && ! pgrep -u "$USER" -x swaybg >/dev/null; then
+  set -- ""
+fi
+
 if [[ "${1:-}" == "--restore" && -f "$STATE" ]]; then
   while IFS=$'\t' read -r mon path; do
     [[ -n $mon && -f $path ]] && CHOICE[$mon]="$path"
