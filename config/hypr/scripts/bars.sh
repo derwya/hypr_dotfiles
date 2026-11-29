@@ -4,7 +4,8 @@
 #   primary monitor  : top bar (config-top) + bottom bar with media (config-bottom)
 #   other monitors   : bottom bar (config-bottom-secondary)
 #
-# The primary is $BARS_PRIMARY (default DP-2) if connected, else the first monitor.
+# The primary is the monitor that owns workspace 1 (hyprland.lua host profile),
+# else $BARS_PRIMARY if connected, else the first monitor.
 # Each bar gets its monitor filled in at launch, and its workspace buttons come
 # from Hyprland's workspace rules (hyprland.lua), so monitors are defined in one
 # place and hotplugged/unknown monitors just work.
@@ -14,7 +15,7 @@
 
 set -uo pipefail
 
-PRIMARY_PREF="${BARS_PRIMARY:-DP-2}"
+PRIMARY_PREF="${BARS_PRIMARY:-}"
 WAYBAR_DIR="$HOME/.config/waybar"
 STYLE="$WAYBAR_DIR/style.css"
 AUTOHIDE="$HOME/.config/hypr/scripts/waybar_auto_hide"
@@ -35,15 +36,27 @@ monitors=$(hyprctl monitors -j)
 mapfile -t names < <(jq -r '.[].name' <<<"$monitors")
 ((${#names[@]})) || exit 0
 
+# Workspaces per connected monitor, from Hyprland's workspace rules. Rules may name
+# a port ("DP-2") or a model ("desc:HP Inc. HP X27i" = start of the description).
+monws=$(jq -n --argjson mons "$monitors" --argjson rules "$(hyprctl workspacerules -j)" '
+  [ $mons[] | .name as $n | .description as $d | {
+      key: $n,
+      value: ([ $rules[] | (.monitor // "") as $r
+                | select($r == $n or (($r | startswith("desc:")) and ($d | startswith($r[5:]))))
+                | .workspaceString | tonumber? ] | sort)
+    } ] | from_entries')
+
 primary=${names[0]}
-for n in "${names[@]}"; do [[ $n == "$PRIMARY_PREF" ]] && primary=$n; done
+for n in "${names[@]}"; do [[ -n $PRIMARY_PREF && $n == "$PRIMARY_PREF" ]] && primary=$n; done
+owner=$(jq -r 'to_entries[] | select(.value | index(1)) | .key' <<<"$monws" | head -1)
+[[ -n $owner ]] && primary=$owner
 
 # Stop old bars and their auto-hide helpers.
 pkill -x waybar
 pkill -f '[w]aybar_auto_hide --monitor'
 for _ in {1..20}; do pgrep -x waybar >/dev/null || break; sleep 0.1; done
+rm -f "$RUN_DIR"/*.json   # generated configs of monitors that may be gone
 
-rules=$(hyprctl workspacerules -j)
 
 # Hardware differs per machine (desktop: NVIDIA, Ryzen sensor; laptop: battery,
 # backlight), so the shared bar configs are adapted at launch.
@@ -60,7 +73,7 @@ setsid -f "$WAYBAR_DIR/scripts/ws-events.sh" >/dev/null 2>&1 9>&-
 
 launch() { # launch <monitor> <side> <base config>
   local mon=$1 side=$2 base=$3 cfg="$RUN_DIR/$2-$1.json" ws scale pid
-  ws=$(jq -c --arg m "$mon" '[.[] | select(.monitor == $m) | .workspaceString | tonumber? ] | sort' <<<"$rules")
+  ws=$(jq -c --arg m "$mon" '.[$m] // []' <<<"$monws")
   [[ $ws == "[]" ]] && ws="[1,2,3,4,5]"   # monitor without workspace rules (e.g. unknown screen)
   # Workspace buttons: waybar 0.15's hyprland/workspaces clicks via the old hyprctl
   # syntax (rejected by the Lua config), so the module is swapped for one clickable
