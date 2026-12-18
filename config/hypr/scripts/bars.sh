@@ -43,6 +43,13 @@ pkill -x waybar
 pkill -f '[w]aybar_auto_hide --monitor'
 for _ in {1..20}; do pgrep -x waybar >/dev/null || break; sleep 0.1; done
 
+# Locked hidden: no bars at all, so nothing can reveal them at the screen edge.
+# toggle-bars.sh runs this script again when the mode changes.
+if [[ $mode == 2 ]]; then
+  pkill -f '[w]s-events.sh'
+  exit 0
+fi
+
 rules=$(hyprctl workspacerules -j)
 
 # Hardware differs per machine (desktop: NVIDIA, Ryzen sensor; laptop: battery,
@@ -97,9 +104,7 @@ launch() { # launch <monitor> <side> <base config>
   (
     sleep 1.5
     kill -0 "$pid" 2>/dev/null || exit 0
-    args=(--monitor "$mon" --side "$side" --pid "$pid" --scaling "$scale")
-    [[ $mode == 2 ]] && args+=(--always-hidden)
-    exec "$AUTOHIDE" "${args[@]}"
+    exec "$AUTOHIDE" --monitor "$mon" --side "$side" --pid "$pid" --scaling "$scale"
   ) >/dev/null 2>&1 9>&- &
 }
 
