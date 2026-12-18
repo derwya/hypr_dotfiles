@@ -101,6 +101,10 @@ hl.env("GDK_SCALE", "1")
 hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_SIZE", "24")
 
+-- Editor for apps started from Hyprland (yazi popups etc.), which don't read ~/.zshrc.
+hl.env("EDITOR", "nvim")
+hl.env("VISUAL", "nvim")
+
 
 -----------------------
 ---- LOOK AND FEEL ----
@@ -252,7 +256,7 @@ hl.window_rule({
     name   = "tui-popup",
     match  = { class = "^(tui-popup)$" },
     float  = true,
-    size   = "65% 65%",
+    size   = "monitor_w*0.65 monitor_h*0.65",
     center = true,
 })
 
@@ -261,7 +265,7 @@ hl.window_rule({
     name   = "float-utilities",
     match  = { class = "^(org.pulseaudio.pavucontrol|nm-connection-editor|nwg-displays|nwg-look|qt6ct|qt5ct|blueman-manager|org.kde.kdeconnect.app)$" },
     float  = true,
-    size   = "55% 60%",
+    size   = "monitor_w*0.55 monitor_h*0.6",
     center = true,
 })
 
@@ -270,7 +274,7 @@ hl.window_rule({
     name   = "float-dialogs",
     match  = { title = "^(Open File|Open Files|Open Folder|Save As|Save File|Select a File|Choose Files?|File Upload|Library|Confirm.*)(.*)$" },
     float  = true,
-    size   = "60% 65%",
+    size   = "monitor_w*0.6 monitor_h*0.65",
     center = true,
 })
 
@@ -289,8 +293,8 @@ hl.window_rule({
     float             = true,
     pin               = true,
     keep_aspect_ratio = true,
-    size              = "25% 25%",
-    move              = "100%-w-20 100%-w-20",
+    size              = "monitor_w*0.25 monitor_h*0.25",
+    move              = "monitor_w-window_w-20 monitor_h-window_h-20",
 })
 
 -- Don't lock / blank the screen while something is fullscreen (videos, games).
