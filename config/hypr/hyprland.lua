@@ -422,6 +422,9 @@ hl.bind("XF86AudioRaiseVolume",  exec("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+
 hl.bind("XF86AudioLowerVolume",  exec("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- --limit 1.0"), mediaOpts)
 hl.bind("XF86AudioMute",         exec("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),   { locked = true })
 hl.bind("XF86AudioMicMute",      exec("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"), { locked = true })
+-- F8: mute/unmute the mic in Vesktop (Discord). Uses the shortcut Vesktop registers
+-- with the desktop portal (see `hyprctl globalshortcuts`); works from any window.
+hl.bind("F8",                    hl.dsp.global("vesktop:toggleMute"))
 hl.bind("XF86AudioPlay",         exec("playerctl play-pause"), { locked = true })
 hl.bind("XF86AudioPause",        exec("playerctl play-pause"), { locked = true })
 hl.bind("XF86AudioNext",         exec("playerctl next"),       { locked = true })
