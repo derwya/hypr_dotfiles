@@ -297,6 +297,15 @@ hl.window_rule({
     move              = "monitor_w-window_w-20 monitor_h-window_h-20",
 })
 
+-- Steam friends list: small floating window on the right instead of half the screen.
+hl.window_rule({
+    name  = "steam-friends",
+    match = { class = "^(steam)$", title = "^(Friends List)$" },
+    float = true,
+    size  = "monitor_w*0.22 monitor_h*0.7",
+    move  = "monitor_w-window_w-20 monitor_h*0.15",
+})
+
 -- Don't lock / blank the screen while something is fullscreen (videos, games).
 hl.window_rule({
     name         = "idle-inhibit-fullscreen",
