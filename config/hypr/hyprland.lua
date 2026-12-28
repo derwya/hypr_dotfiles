@@ -387,7 +387,7 @@ end
 
 -- Workspaces: SUPER+1..0 jumps to the workspace on its own monitor; SHIFT moves the
 -- window there. If that monitor is unplugged, the workspace simply opens where you are.
--- Only the workspaces listed in the host profile get keys (laptop: 1-5).
+-- Only the workspaces listed in the host profile get keys (laptop: 1-8).
 local function focusHome(ws)
     local mon = workspaceMonitor[ws]
     if mon and hl.get_monitor(mon) then
