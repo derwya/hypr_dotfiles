@@ -99,6 +99,14 @@ for f in bt-dualboot-sync homelab rofi-power-menu; do
   ln -sf "$DOTFILES_DIR/scripts/$f" "$BIN_DIR/$f"
 done
 
+# NanoPi folder (~/homelab): only on computers that have a "nanopi" host in ~/.ssh/config
+if grep -qsiE '^[[:space:]]*Host[[:space:]](.*[[:space:]])?nanopi([[:space:]]|$)' "$HOME/.ssh/config"; then
+  yay -S --needed sshfs
+  create_link "systemd/user/homelab.service"
+  systemctl --user daemon-reload
+  systemctl --user enable homelab.service
+fi
+
 mkdir -p "$HOME/Pictures/wallpapers/tokyonight-wallpapers"
 # drop links to wallpapers that no longer exist (the set was replaced), then link the current ones
 find "$HOME/Pictures/wallpapers/tokyonight-wallpapers" -maxdepth 1 -xtype l -delete

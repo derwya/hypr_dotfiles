@@ -1,0 +1,25 @@
+# Mounts the NanoPi's disk at ~/homelab without freezing ls/ll/Tab when it is off.
+# Needs a "nanopi" host in ~/.ssh/config with a key that works without a passphrase prompt.
+# Reconnect by hand: `homelab` or SUPER+SHIFT+H (scripts/homelab).
+[Unit]
+Description=sshfs nanopi:/mnt/hdd
+StartLimitIntervalSec=0
+
+[Service]
+# 1. Clear a dead mount left behind by a crash (otherwise mkdir fails forever).
+# 2. Mount only if the NanoPi answers and its disk responds; else retry every 30 s.
+ExecStartPre=-/usr/bin/fusermount3 -uzq %h/homelab
+ExecStartPre=/usr/bin/mkdir -p %h/homelab
+ExecStartPre=/usr/bin/timeout 10 /usr/bin/ssh -o BatchMode=yes -o ConnectTimeout=5 nanopi "ls /mnt/hdd >/dev/null"
+# No "reconnect": if the NanoPi disappears, sshfs gives up after about 20 s, the folder
+# is unmounted, and this service mounts it again once the NanoPi is back.
+ExecStart=/usr/bin/sshfs -f nanopi:/mnt/hdd %h/homelab -o ConnectTimeout=5,ServerAliveInterval=5,ServerAliveCountMax=3,idmap=user
+# 3. If the folder isn't mounted and readable within 10 s, fail, which unmounts it again.
+ExecStartPost=/usr/bin/timeout -k 1 10 /bin/sh -c 'until grep -q " %h/homelab fuse.sshfs " /proc/mounts; do sleep 0.2; done; ls %h/homelab >/dev/null'
+ExecStopPost=-/usr/bin/fusermount3 -uz %h/homelab
+Restart=on-failure
+RestartSec=30
+TimeoutStopSec=10
+
+[Install]
+WantedBy=default.target
