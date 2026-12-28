@@ -356,6 +356,7 @@ bind("CTRL + W",  exec(scripts .. "random-wallpaper.sh"))
 bind("SHIFT + M", exec("~/.local/bin/rofi-power-menu"))
 bind("SHIFT + L", exec("hyprlock"))
 bind("SHIFT + R", exec(scripts .. "wf-recorder-toggle.sh"))
+bind("SHIFT + H", exec("~/.local/bin/homelab"))            -- reconnect ~/homelab (NanoPi)
 bind("ALT + B",   exec(scripts .. "toggle-bars.sh"))   -- bars: auto-hide / shown / hidden
 
 -- Screenshots (saved to ~/Pictures/Screenshots and copied)

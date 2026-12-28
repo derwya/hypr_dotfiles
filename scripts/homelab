@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Control the NanoPi folder (~/homelab, mounted by the homelab.service user unit).
+#   homelab          reconnect now (also SUPER+SHIFT+H)
+#   homelab off      disconnect until the next login or `homelab`
+#   homelab status   show whether it is connected
+UNIT=${HOMELAB_UNIT:-homelab.service}
+DIR=${HOMELAB_DIR:-$HOME/homelab}
+
+say() {  # message [urgency]
+  echo "$1"
+  # Without a terminal (keyboard shortcut) show a notification instead
+  [[ -t 1 ]] || notify-send -a homelab -u "${2:-normal}" -h string:x-canonical-private-synchronous:homelab "Homelab" "$1"
+}
+
+# Reads /proc/mounts first and uses a timeout, so it never hangs on a dead server
+connected() {
+  grep -q " $DIR fuse.sshfs " /proc/mounts && timeout -k 1 3 ls "$DIR" >/dev/null 2>&1
+}
+
+if ! systemctl --user cat "$UNIT" >/dev/null 2>&1; then
+  say "$UNIT is not set up on this computer" critical; exit 1
+fi
+
+case ${1:-reconnect} in
+  reconnect)
+    say "Connecting to the NanoPi…"
+    systemctl --user reset-failed "$UNIT" 2>/dev/null
+    # "restart" returns when the start attempt has finished, successfully or not
+    if timeout 45 systemctl --user restart "$UNIT" 2>/dev/null && connected; then
+      say "Connected: $DIR"
+    else
+      say "The NanoPi is not answering. Retrying every 30 s in the background." critical; exit 1
+    fi ;;
+  off)
+    systemctl --user stop "$UNIT" && say "Disconnected. Run 'homelab' to connect again." ;;
+  status)
+    if connected; then say "Connected: $DIR"; else say "Not connected ($(systemctl --user show "$UNIT" -P SubState))"; exit 1; fi ;;
+  *) sed -n '2,5s/^# \{0,1\}//p' "$0"; exit 2 ;;
+esac

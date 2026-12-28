@@ -95,7 +95,7 @@ update-desktop-database "$HOME/.local/share/applications" 2>/dev/null
 
 # Helper commands on PATH
 mkdir -p "$BIN_DIR"
-for f in bt-dualboot-sync rofi-power-menu; do
+for f in bt-dualboot-sync homelab rofi-power-menu; do
   ln -sf "$DOTFILES_DIR/scripts/$f" "$BIN_DIR/$f"
 done
 
